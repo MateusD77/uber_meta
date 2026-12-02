@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17324d">
+  <title>Controle de ganhos | Corridas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner hero-top">
+      <div>
+        <div class="eyebrow">Seu controle diário</div>
+        <h1>Ganhos das corridas</h1>
+        <p>Registre o faturamento, separe gasolina e manutenção e acompanhe quanto fica para você e se as metas estão no caminho.</p>
+      </div>
+      <div class="actions">
+        <button class="btn btn-outline" id="connectButton" type="button">Planilha</button>
+        <button class="btn btn-outline" id="workbookButton" type="button">Carregar Excel</button>
+        <button class="btn btn-outline" id="importButton" type="button">Importar CSV</button>
+        <button class="btn btn-light" id="exportButton" type="button">Exportar CSV</button>
+        <input id="csvFile" type="file" accept=".csv,text/csv">
+        <input id="xlsxFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <div class="month-select">
+        <label for="monthPicker">Mês acompanhado
+          <input id="monthPicker" type="month">
+        </label>
+      </div>
+      <div class="toolbar-right">
+        <span class="sync-status" id="saveStatus" data-state="local" aria-live="polite">Salvo neste navegador</span>
+        <button class="btn btn-quiet btn-small" id="syncButton" type="button" hidden>Sincronizar agora</button>
+      </div>
+    </div>
+
+    <section class="panel settings" aria-labelledby="settingsTitle">
+      <div class="section-title">
+        <h2 id="settingsTitle">Metas e parâmetros</h2>
+        <p>Os campos são editáveis e ficam salvos na planilha (e neste navegador).</p>
+      </div>
+      <div class="field-grid">
+        <div class="field"><label for="dailyGoal">Meta diária (R$)</label><input id="dailyGoal" type="number" min="0" step="0.01" placeholder="Defina sua meta"></div>
+        <div class="field"><label for="dailyBasis">Meta diária considera</label><select id="dailyBasis"><option value="gross">Faturamento bruto</option><option value="personal">Valor para mim</option></select></div>
+        <div class="field"><label for="monthlyGrossGoal">Meta mensal bruta (R$)</label><input id="monthlyGrossGoal" type="number" min="0" step="0.01" placeholder="Defina sua meta"></div>
+        <div class="field"><label for="monthlyPersonalGoal">Meta mensal para mim (R$)</label><input id="monthlyPersonalGoal" type="number" min="0" step="0.01" placeholder="Defina sua meta"></div>
+        <div class="field"><label for="maintenancePct">Reserva manutenção (%)</label><input id="maintenancePct" type="number" min="0" max="100" step="0.5"></div>
+        <div class="field"><label for="fuelPrice">Gasolina (R$/litro)</label><input id="fuelPrice" type="number" min="0" step="0.01" placeholder="Preço local"></div>
+        <div class="field"><label for="kmPerLiter">Consumo médio (km/l)</label><input id="kmPerLiter" type="number" min="0" step="0.1" placeholder="Consumo do carro"></div>
+      </div>
+      <p class="settings-note">A reserva de manutenção começa em 10% como referência provisória, não como percentual universal. Ajuste depois de comparar com os gastos reais do seu carro. O combustível usa o valor pago informado; quando ele ficar em branco, a página estima por km × preço do litro ÷ consumo médio.</p>
+    </section>
+
+    <section class="kpis" aria-label="Resumo do mês">
+      <article class="panel kpi"><div class="kpi-label">Faturamento bruto</div><div class="kpi-value" id="kpiGross">R$ 0,00</div><div class="kpi-sub" id="kpiDays">0 dias registrados</div></article>
+      <article class="panel kpi"><div class="kpi-label">Gasolina considerada</div><div class="kpi-value" id="kpiFuel">R$ 0,00</div><div class="kpi-sub" id="kpiFuelSub">Gasto real ou estimado</div></article>
+      <article class="panel kpi"><div class="kpi-label">Reserva para manutenção</div><div class="kpi-value" id="kpiReserve">R$ 0,00</div><div class="kpi-sub">Separada sobre o faturamento</div></article>
+      <article class="panel kpi"><div class="kpi-label">Para você</div><div class="kpi-value" id="kpiPersonal">R$ 0,00</div><div class="kpi-sub" id="kpiPersonalSub">Após gasolina e reserva</div></article>
+    </section>
+
+    <section class="panel progress-panel" aria-labelledby="goalsTitle">
+      <div class="section-title"><h2 id="goalsTitle">Metas do mês</h2><p id="monthCaption"></p></div>
+      <div class="progress-grid">
+        <div>
+          <div class="goal-head"><span class="goal-name">Faturamento total</span><span class="goal-values" id="grossGoalValues"></span></div>
+          <div class="track"><div class="fill" id="grossProgress"></div></div>
+          <div class="goal-foot"><span id="grossGoalLeft"></span><span id="grossGoalPct"></span></div>
+        </div>
+        <div>
+          <div class="goal-head"><span class="goal-name">Valor para você</span><span class="goal-values" id="personalGoalValues"></span></div>
+          <div class="track"><div class="fill gold" id="personalProgress"></div></div>
+          <div class="goal-foot"><span id="personalGoalLeft"></span><span id="personalGoalPct"></span></div>
+        </div>
+        <div class="goal-message" id="goalMessage" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="panel entry-panel" aria-labelledby="entryTitle">
+      <div class="section-title"><h2 id="entryTitle">Registrar um dia</h2><p>Uma linha por dia. Se trabalhar em turnos, some os ganhos antes de salvar.</p></div>
+      <form id="entryForm">
+        <div class="entry-grid">
+          <div class="form-field"><label for="entryDate">Data</label><input id="entryDate" type="date" required></div>
+          <div class="form-field"><label for="entryGross">Ganhos brutos (R$)</label><input id="entryGross" type="number" min="0" step="0.01" placeholder="0,00" required></div>
+          <div class="form-field"><label for="entryKm">Km rodados</label><input id="entryKm" type="number" min="0" step="0.1" placeholder="Opcional"></div>
+          <div class="form-field"><label for="entryFuel">Gasolina paga (R$)</label><input id="entryFuel" type="number" min="0" step="0.01" placeholder="Opcional"></div>
+          <div class="form-field"><label for="entryMaintenance">Manutenção paga (R$)</label><input id="entryMaintenance" type="number" min="0" step="0.01" placeholder="Opcional"></div>
+          <div class="form-field"><label for="entryNotes">Anotação</label><input id="entryNotes" type="text" maxlength="120" placeholder="Ex.: óleo, pneu, observação"></div>
+          <button class="btn btn-primary" type="submit" id="saveEntry">Salvar dia</button>
+        </div>
+      </form>
+      <div class="form-help">Se informar o gasto de gasolina, ele tem prioridade sobre a estimativa por km. Se deixar ambos sem dados, o valor para você e a meta líquida ficam pendentes até completar o combustível.</div>
+      <div class="message" id="formMessage" role="status"></div>
+    </section>
+
+    <section class="panel table-panel" aria-labelledby="recordsTitle">
+      <div class="table-head"><div><h2 id="recordsTitle">Registros do mês</h2><p>Edite uma célula e saia do campo para salvar. A gasolina real informada substitui a estimativa.</p></div><div class="muted" id="recordCount"></div></div>
+      <div class="table-wrap" id="tableWrap"></div>
+    </section>
+
+    <div class="bottom-grid">
+      <section class="panel small-panel">
+        <h3>Fundo do carro</h3>
+        <div class="fund-line"><span>Reserva acumulada até o mês</span><strong id="fundReserve">R$ 0,00</strong></div>
+        <div class="fund-line"><span>Manutenção paga acumulada</span><strong id="fundSpent">R$ 0,00</strong></div>
+        <div class="fund-line"><span>Saldo estimado do fundo</span><strong id="fundBalance">R$ 0,00</strong></div>
+        <div class="fund-line"><span>Manutenção paga / faturamento acumulado</span><strong id="observedRate">n.a.</strong></div>
+      </section>
+      <section class="panel small-panel">
+        <h3>Como usar</h3>
+        <p>Informe sua meta diária e as duas metas do mês. No fim do dia, registre o faturamento e os quilômetros; use o gasto real da gasolina ou configure preço e consumo para estimar. Anote gastos de manutenção quando ocorrerem. A quantia “para você” já desconta o combustível e a reserva escolhida.</p>
+        <div class="sync-note"><strong>Planilha:</strong> clique em “Planilha” e informe a URL do Apps Script e a senha. Depois disso tudo o que você registra aqui é gravado na aba “Lançamentos” do Google Planilhas e as metas ficam na aba “Config”. Para trazer dados de um arquivo .xlsx antigo, use “Carregar Excel”; o conteúdo é mesclado por data e enviado para a planilha online.</div>
+      </section>
+    </div>
+    <footer>Os dados ficam na sua planilha do Google e numa cópia neste navegador. Exporte o CSV de tempos em tempos para manter um backup.</footer>
+  </main>
+
+
+  <dialog id="connDialog">
+    <form method="dialog" class="dialog-body" id="connForm">
+      <h2>Conectar à planilha</h2>
+      <p>Cole a URL do app da web (termina em <strong>/exec</strong>) gerada no Apps Script e a senha definida no <strong>codigo.gs</strong>. Os dois ficam salvos só neste navegador.</p>
+      <div class="form-field"><label for="connUrl">URL do app da web</label><input id="connUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></div>
+      <div class="form-field"><label for="connToken">Senha</label><input id="connToken" type="password" autocomplete="off"></div>
+      <div class="message" id="connMessage" role="status"></div>
+      <div class="dialog-actions">
+        <button class="btn btn-danger" id="disconnectButton" type="button">Desconectar</button>
+        <button class="btn btn-quiet" id="closeConn" type="button">Fechar</button>
+        <button class="btn btn-primary" id="saveConn" type="submit">Testar e conectar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>
