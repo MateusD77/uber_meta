@@ -11,6 +11,7 @@
   const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const br = s => s.split("-").reverse().join("/");
   const nomeDia = s => DIAS[(dt(s).getUTCDay() + 6) % 7];
+  const segunda = s => add(s, -((dt(s).getUTCDay() + 6) % 7));   // segunda-feira da semana da data
 
   /* Faixas de desempenho do dia, em relação à meta diária */
   const FAIXA_PERTO = 0.7;   // abaixo disso: vermelho
@@ -179,13 +180,20 @@
     const ult = S.semanas.map(w => w.inicio).sort().pop();
     $("sIni").value = ult ? add(ult, 7) : hoje();
     $("sMes").value = $("sIni").value.slice(0, 7);
+    previaSemana();
     $("dSemana").showModal();
   });
-  $("sIni").addEventListener("change", () => { if ($("sIni").value) $("sMes").value = $("sIni").value.slice(0, 7); });
+  const previaSemana = () => {
+    const v = $("sIni").value;
+    if (!v) { $("sPrevia").textContent = ""; return; }
+    const seg = segunda(v);
+    $("sPrevia").textContent = `A semana vai de segunda ${br(seg)} a domingo ${br(add(seg, 6))}.` + (seg !== v ? " Os dias antes da data escolhida entram na conta, mesmo que sejam do mês anterior." : "");
+  };
+  $("sIni").addEventListener("change", () => { if ($("sIni").value) $("sMes").value = $("sIni").value.slice(0, 7); previaSemana(); });
 
   $("fSemana").addEventListener("submit", e => {
     e.preventDefault();
-    const inicio = $("sIni").value, fim = add(inicio, 6);
+    const inicio = segunda($("sIni").value), fim = add(inicio, 6);
     if (S.semanas.some(w => !(fim < w.inicio || inicio > add(w.inicio, 6)))) { alert("Essa semana se sobrepõe a outra já criada."); return; }
     const w = { inicio, mes: $("sMes").value };
     S.semanas.push(w);
