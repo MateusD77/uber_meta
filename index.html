@@ -64,7 +64,8 @@
       <h2>Nova semana</h2>
       <label>Data de início<input id="sIni" type="date" required></label>
       <label>Mês a que pertence<input id="sMes" type="month" required></label>
-      <p class="nota">A semana tem 7 dias a partir da data de início. Mude o mês só se ela fechar em outro mês.</p>
+      <p class="nota" id="sPrevia"></p>
+      <p class="nota">A semana sempre vai de segunda a domingo. O mês sugerido é o da data que você escolheu; mude se preferir.</p>
       <div class="dlg-acoes">
         <button type="button" class="btn" data-fechar="dSemana">Cancelar</button>
         <button type="submit" class="btn btn-pri">Criar semana</button>
