@@ -44,7 +44,9 @@
     status("Carregando…");
     try {
       const d = await api("ler");
-      S.dias = d.dias; S.semanas = d.semanas;
+      const okData = s => /^\d{4}-\d{2}-\d{2}$/.test(s);
+      S.dias = d.dias.filter(x => okData(x.data));
+      S.semanas = d.semanas.filter(w => okData(w.inicio) && /^\d{4}-\d{2}$/.test(w.mes));
       S.config = { ...S.config, ...d.config };
       cfgParaTela(); render(); status("Sincronizado");
     } catch (e) { status("Erro: " + e.message); }
